@@ -1,0 +1,1383 @@
+{
+  "positives": [
+    {
+      "code": "e121",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, краситель E121, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е121, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2598.3,
+        "contrast_score": 52.2,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E121",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E121",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e121",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, краситель E121, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е1?21, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 203.8,
+        "contrast_score": 37.6,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E1?21",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E1?21",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e121",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, краситель E121, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е121, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2182.7,
+        "contrast_score": 48.4,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E121",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E121",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e121",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, краситель E121, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е121, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 174.6,
+        "contrast_score": 35.0,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E121",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E121",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e123",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, краситель E123, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е123, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2629.8,
+        "contrast_score": 52.4,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e123",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, краситель E123, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е123, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 205.6,
+        "contrast_score": 37.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e123",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, краситель E123, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е123, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2206.4,
+        "contrast_score": 48.6,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e123",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, краситель E123, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е123, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 176.5,
+        "contrast_score": 35.1,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E123",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e128",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, краситель E128, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е128, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2628.5,
+        "contrast_score": 52.4,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e128",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, краситель E128, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е128, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 206.2,
+        "contrast_score": 37.8,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e128",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, краситель E128, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е128, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2209.1,
+        "contrast_score": 48.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e128",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, краситель E128, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е128, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 177.0,
+        "contrast_score": 35.2,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E128",
+          "e_code": "e128",
+          "canonical_name": "Красный 2G",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e216",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, консервант E216, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?216, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2684.0,
+        "contrast_score": 52.8,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e216",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, консервант E216, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?216, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 209.8,
+        "contrast_score": 38.0,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e216",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, консервант E216, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е216, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2288.2,
+        "contrast_score": 49.1,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e216",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, консервант E216, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е?216, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 180.8,
+        "contrast_score": 35.5,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?216",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e217",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, консервант E217, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?217, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2665.6,
+        "contrast_score": 52.6,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?217",
+          "e_code": "e217",
+          "canonical_name": "Натриевая соль пропилпарабена",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?217",
+          "e_code": "e217",
+          "canonical_name": "Натриевая соль пропилпарабена",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e217",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, консервант E217, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?17, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 208.4,
+        "contrast_score": 37.9,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e217",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, консервант E217, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е?217, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2265.3,
+        "contrast_score": 49.0,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?217",
+          "e_code": "e217",
+          "canonical_name": "Натриевая соль пропилпарабена",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?217",
+          "e_code": "e217",
+          "canonical_name": "Натриевая соль пропилпарабена",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e217",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, консервант E217, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е?217, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 179.2,
+        "contrast_score": 35.4,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?217",
+          "e_code": "e217",
+          "canonical_name": "Натриевая соль пропилпарабена",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?217",
+          "e_code": "e217",
+          "canonical_name": "Натриевая соль пропилпарабена",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e240",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, консервант E240, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?240, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2693.3,
+        "contrast_score": 52.9,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e240",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, консервант E240, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?240, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 210.4,
+        "contrast_score": 38.1,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E?240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e240",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, консервант E240, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е240, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2300.0,
+        "contrast_score": 49.3,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e240",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, консервант E240, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е240, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 181.5,
+        "contrast_score": 35.6,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E240",
+          "e_code": "e240",
+          "canonical_name": "Формальдегид",
+          "certainty": "high"
+        }
+      ],
+      "detected": true,
+      "certainty": "high"
+    },
+    {
+      "code": "e924a",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, улучшитель муки E924A, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, улучшитель муки Е9Э24А, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2860.4,
+        "contrast_score": 54.7,
+        "median_word_height_px": 29.0,
+        "upscale_factor": 1.17,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E9Э24А",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E9Э24А",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "detected": true,
+      "certainty": "needs_verification"
+    },
+    {
+      "code": "e924a",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, улучшитель муки E924A, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, улучшитель муки Е9Э24А, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 224.8,
+        "contrast_score": 39.4,
+        "median_word_height_px": 31.0,
+        "upscale_factor": 1.1,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E9Э24А",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E9Э24А",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "detected": true,
+      "certainty": "needs_verification"
+    },
+    {
+      "code": "e924a",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, улучшитель муки E924A, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, улучшитель муки ЕЭ24А, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2477.7,
+        "contrast_score": 51.2,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e924a",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, улучшитель муки E924A, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, улучшитель муки Е9Э24А, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 195.6,
+        "contrast_score": 37.0,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E9Э24А",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [
+        {
+          "token_raw": "E9Э24А",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "detected": true,
+      "certainty": "needs_verification"
+    },
+    {
+      "code": "e924b",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, улучшитель муки E924B, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, улучшитель муки Е9Э24В, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2876.5,
+        "contrast_score": 54.9,
+        "median_word_height_px": 29.0,
+        "upscale_factor": 1.17,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E9Э24В",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e924b",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, улучшитель муки E924B, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, улучшитель муки Е9Э24В, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 226.2,
+        "contrast_score": 39.4,
+        "median_word_height_px": 31.0,
+        "upscale_factor": 1.1,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E9Э24В",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e924b",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, улучшитель муки E924B, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, улучшитель муки ЕЭ24В, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2495.2,
+        "contrast_score": 51.4,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e924b",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, улучшитель муки E924B, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, улучшитель муки Е9Э24В, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 196.9,
+        "contrast_score": 37.1,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E9Э24В",
+          "e_code": "e924a",
+          "canonical_name": "Бромат калия",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    }
+  ],
+  "negatives": [
+    {
+      "code": "e133",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, краситель E133, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е1З3, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2633.2,
+        "contrast_score": 52.4,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e133",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, краситель E133, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е1З3, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 205.6,
+        "contrast_score": 37.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e133",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, краситель E133, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е1 33, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2212.2,
+        "contrast_score": 48.6,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E1 33",
+          "e_code": "e123",
+          "canonical_name": "Амарант",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e133",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, краситель E133, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е13З3, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 176.6,
+        "contrast_score": 35.2,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e129",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, краситель E129, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е129, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2629.3,
+        "contrast_score": 52.4,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E129",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e129",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, краситель E129, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е129, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 205.8,
+        "contrast_score": 37.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E129",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e129",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, краситель E129, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е129, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2208.7,
+        "contrast_score": 48.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E129",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e129",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, краситель E129, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е129, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 176.8,
+        "contrast_score": 35.2,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E129",
+          "e_code": "e121",
+          "canonical_name": "Цитрусовый красный 2",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e211",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, консервант E211, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?11, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2653.4,
+        "contrast_score": 52.6,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e211",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, консервант E211, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е?211, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 207.8,
+        "contrast_score": 37.9,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?211",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e211",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, консервант E211, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е?211, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2249.9,
+        "contrast_score": 48.9,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?211",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e211",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, консервант E211, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е?211, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 178.6,
+        "contrast_score": 35.3,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [
+        {
+          "token_raw": "E?211",
+          "e_code": "e216",
+          "canonical_name": "Пропилпарабен",
+          "certainty": "needs_verification"
+        }
+      ],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e202",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, консервант E202, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е202, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2704.3,
+        "contrast_score": 53.0,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e202",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, консервант E202, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, консервант Е202, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 211.6,
+        "contrast_score": 38.1,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e202",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, консервант E202, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е202, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2303.1,
+        "contrast_score": 49.3,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e202",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, консервант E202, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, консервант Е202, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 182.5,
+        "contrast_score": 35.6,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e102",
+      "variant": "clean",
+      "template_text": "Состав: вода питьевая, сахар, краситель E102, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е102, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 2621.5,
+        "contrast_score": 52.4,
+        "median_word_height_px": 28.5,
+        "upscale_factor": 1.19,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e102",
+      "variant": "degraded",
+      "template_text": "Состав: вода питьевая, сахар, краситель E102, регулятор кислотности лимонная кислота",
+      "raw_ocr_text": "Состав: вода питьевая, сахар, краситель Е102, регулятор\nкислотности лимонная кислота",
+      "cv_metrics": {
+        "blur_score": 205.9,
+        "contrast_score": 37.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e102",
+      "variant": "clean",
+      "template_text": "Состав: мука пшеничная, краситель E102, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е102, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 2203.7,
+        "contrast_score": 48.7,
+        "median_word_height_px": 30.0,
+        "upscale_factor": 1.13,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    },
+    {
+      "code": "e102",
+      "variant": "degraded",
+      "template_text": "Состав: мука пшеничная, краситель E102, ароматизатор натуральный, соль",
+      "raw_ocr_text": "Состав: мука пшеничная, краситель Е102, ароматизатор\nнатуральный, соль",
+      "cv_metrics": {
+        "blur_score": 176.7,
+        "contrast_score": 35.2,
+        "median_word_height_px": 32.0,
+        "upscale_factor": 1.06,
+        "applied_clahe": false,
+        "applied_sharpen": true
+      },
+      "findings_all": [],
+      "matched_this_code": [],
+      "detected": false,
+      "certainty": null
+    }
+  ]
+}

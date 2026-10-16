@@ -1,25 +1,32 @@
 """
-Baseline OCR-сервис (Фаза 1, без препроцессинга) - HTTP API для
-теста интеграции с backend на хороших фото
+OCR-сервис ToxiCheck — HTTP API для распознавания состава с фото этикетки.
+
+Собирает вместе всё, что было проверено по отдельности:
+  - Фаза 1: OCR (Tesseract v5) + извлечение блоков состава/аллергенов
+  - Фаза 3: адаптивный препроцессинг (adaptive_preprocessing.py) — на 100
+    фото дал +12% к точности в среднем, без урона на хороших фото
+  - Фаза 4: сопоставление токенов состава со словарём ингредиентов —
+    эвристика (обученное дерево решений проиграло ей на реальных данных,
+    см. ingredient_matcher.py)
+  - Confidence-гейт: совсем плохие фото не пытаемся героически распознать,
+    сразу просим переснять
+  - Активное обучение: токены из "зоны неуверенности" эвристики уходят в
+    очередь на ревью (/review/pending, /review/label), плюс отдельный
+    эндпоинт для прямых ручных правок (/correct) — оба потока пишут в
+    decision_tree.training_data (Postgres) для будущего переобучения
+    дерева на реальных данных
 
 Запуск:
     uvicorn ocr_service:app --host 0.0.0.0 --port 8000
 
-
-Пример запроса:
-    curl -X POST http://localhost:8000/recognize \\
-      -H "Content-Type: application/json" \\
-      -d '{
-            "request_id": "test-1",
-            "image": "<base64 JPEG>",
-            "image_format": "jpeg"
-          }'
+Пример запроса — см. ocr_cv_api_contract.md и send_test_request.py.
 """
 
 import base64
 import re
 import time
-from typing import Optional
+from pathlib import Path
+from typing import List, Optional
 
 import cv2
 import numpy as np
@@ -28,44 +35,60 @@ import Levenshtein
 from fastapi import FastAPI
 from pydantic import BaseModel
 
-app = FastAPI(title="ToxiCheck OCR Service (baseline, no CV preprocessing)")
+from adaptive_preprocessing import adaptive_enhance
+import ingredient_matcher as im
+import review_store as rs
+import hazard_detector as hz
+import ingredient_db as idb
 
-# Настройки OCR
+app = FastAPI(title="ToxiCheck OCR + Matching Service")
+
+# --- Настройки OCR ---
 TESSERACT_LANG = "rus"
-TESSERACT_CONFIG = "--oem 3 --psm 6"  # oem 3 = LSTM, psm 6 = единый блок текста
-MAX_IMAGE_DIMENSION = 2000  # ресайз больших фото для скорости
+TESSERACT_CONFIG = "--oem 3 --psm 6"
 
-# Настройки извлечения состава/аллергенов из сырого текста
-COMPOSITION_START_CANDIDATES = ["состав", "ингредиенты"]
-ALLERGEN_START_CANDIDATES = ["содержит", "содержать", "может"]
-COMPOSITION_END_MARKERS = [
-    "пищевая ценность", "энергетическая ценность", "условия хранения",
-    "срок годности", "масса нетто", "хранить при", "калорийность",
-]
+# --- Confidence-гейт ---
+# В Фазе 1 на реальных фото confidence < 0.5 стабильно коррелировал с
+# char_accuracy < 0.3 — то есть ниже этого порога результат в среднем
+# настолько плохой, что лучше сразу попросить переснять, чем тратить время
+# на сопоставление заведомо мусорного текста. 0.45 — чуть ниже той границы,
+# с небольшим запасом, чтобы не заворачивать пограничные случаи, которые
+# ещё могут быть спасены сопоставлением (в Фазе 4 видели реальный пример:
+# char_accuracy=0.0, но 75% ингредиентов всё равно нашлись после
+# сопоставления).
+CONFIDENCE_RETAKE_THRESHOLD = 0.45
 
-# Гомоглифы: OCR капсом иногда путает латиницу и кириллицу визуально
-# похожих букв - нормализуем перед нечётким поиском заголовков.
-_HOMOGLYPH_TABLE = str.maketrans({
-    "A": "А", "B": "В", "C": "С", "E": "Е", "H": "Н", "K": "К",
-    "M": "М", "O": "О", "P": "Р", "T": "Т", "X": "Х", "Y": "У",
-    "a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х", "y": "у",
-})
+# --- Словарь ингредиентов — раньше грузился из ingredient_dictionary.json,
+# теперь из БД на Railway (схема catalog, см. ingredient_db.py). Требует
+# переменную окружения DATABASE_URL при старте сервиса.
+#
+# ALIAS_LOOKUP нужен, чтобы после сопоставления понять, какому РЕАЛЬНОМУ
+# каноническому ингредиенту соответствует найденная строка (в словаре
+# теперь вперемешку канонические названия и алиасы — по самой строке не
+# отличить). Пока не используется в ответе ниже (MatchedIngredient не
+# меняли), но готов для следующего шага — обогащения ответа e_code и
+# ingredient_id из БД.
+INGREDIENT_DICTIONARY, ALIAS_LOOKUP = idb.load_ingredient_catalog()
+
+# Список опасных кодов теперь целиком из БД — все 8 кодов добавлены в
+# catalog.ingredient_rules с подтверждённым статусом BANNED и реальной
+# ссылкой на источник, гибрид со статическим списком (который раньше
+# подстраховывал недостающие E240/E924a/E924b) больше не нужен. Падает с
+# понятной ошибкой при старте, если список вдруг окажется пустым — см.
+# защиту в load_banned_additives().
+hz.DANGEROUS_E_CODES = idb.load_banned_additives()
 
 
-
-# Pydantic-модели: описывают контракт запроса/ответа для FastAPI
-# (автоматическая валидация + автогенерация /docs)
-
+# ---------------------------------------------------------------------
+# Pydantic-модели
+# ---------------------------------------------------------------------
 
 class RecognizeContext(BaseModel):
-    """Необязательный контекст запроса — для трассировки/аналитики,
-    на распознавание не влияет."""
     product_id: Optional[str] = None
     source: Optional[str] = None
 
 
 class RecognizeRequest(BaseModel):
-    """Формат запроса от backend, см. ocr_cv_api_contract.md."""
     request_id: str
     image: str  # base64-encoded JPEG/PNG
     image_format: str = "jpeg"
@@ -78,60 +101,97 @@ class OcrBlock(BaseModel):
     ocr_confidence: float
 
 
+class MatchedIngredient(BaseModel):
+    token_raw: str
+    canonical_name: str
+    match_score: float
+    is_e_code: bool
+
+
+class HazardFlag(BaseModel):
+    """Находка из списка критичных E-кодов (см. hazard_detector.py).
+    certainty='high' — точное совпадение, доверяем полностью.
+    certainty='needs_verification' — похоже на опасный E-код, но не
+    дословно (OCR могла исказить цифру) — ушло на обязательную ручную
+    проверку, но уже сейчас лучше показать пользователю как предупреждение,
+    чем молчать."""
+    token_raw: str
+    e_code: str
+    canonical_name: str
+    certainty: str  # "high" | "needs_verification"
+
+
 class ErrorBlock(BaseModel):
     code: str
     message: str
 
 
 class RecognizeResponse(BaseModel):
-    """Формат ответа. Поле `ingredients` пока не
-    заполняется - оно появится, когда будет готово дерево решений
-    и словарь нормализации. Сейчас возвращаем то, что уже реализовано:
-    сырой текст, извлечённый состав и аллергены."""
     request_id: str
-    status: str  # "success" | "error"
+    status: str  # "success" | "needs_retake" | "error"
     processing_time_ms: int
     ocr: Optional[OcrBlock] = None
     extracted_composition: Optional[str] = None
     extracted_allergens: Optional[str] = None
+    ingredients: Optional[List[MatchedIngredient]] = None
+    unmatched_tokens: Optional[List[str]] = None
+    flagged_hazards: List[HazardFlag] = []  # ВСЕГДА заполняется, если есть
+    # находки — даже при status="needs_retake". Пропустить опасную добавку
+    # из-за общего низкого confidence фото недопустимо: если хоть какой-то
+    # сигнал по критичному E-коду есть в сыром тексте, он должен дойти до
+    # ответа, а не потеряться вместе с остальным неуверенным результатом.
+    queued_for_review: int = 0  # сколько токенов из этого запроса ушло в очередь на ревью
+    retake_reason: Optional[str] = None
     error: Optional[ErrorBlock] = None
 
 
-# Декодирование изображения
+class ReviewItem(BaseModel):
+    review_id: str
+    request_id: str
+    token_raw: str
+    candidate_canonical_name: str
+    match_score: float
+    was_accepted: bool
+    is_hazard: bool = False
+
+
+class LabelReviewRequest(BaseModel):
+    review_id: str
+    is_correct: bool
+    corrected_canonical_name: Optional[str] = None  # если is_correct=False, можно сразу указать правильный вариант
+
+
+class LabelReviewResponse(BaseModel):
+    review_id: str
+    status: str
+    message: str
+
+
+class ManualCorrectionRequest(BaseModel):
+    request_id: str
+    token_raw: str
+    corrected_canonical_name: str
+
+
+class ManualCorrectionResponse(BaseModel):
+    status: str
+    message: str
+
+
+# ---------------------------------------------------------------------
+# Декодирование изображения и OCR
+# ---------------------------------------------------------------------
 
 def decode_base64_image(base64_string: str) -> Optional[np.ndarray]:
-    """Декодирует base64-строку в изображение OpenCV (BGR numpy-массив).
-    Возвращает None, если строка повреждена или это не валидное изображение
-    (например, обрезанный base64 или не тот формат файла)."""
     try:
         image_bytes = base64.b64decode(base64_string)
         image_array = np.frombuffer(image_bytes, dtype=np.uint8)
-        image = cv2.imdecode(image_array, cv2.IMREAD_COLOR)
-        return image
+        return cv2.imdecode(image_array, cv2.IMREAD_COLOR)
     except Exception:
         return None
 
 
-# OCR
-
-def resize_if_needed(image: np.ndarray) -> np.ndarray:
-    """Уменьшает слишком большие фото (типично для современных телефонов,
-    3000-4000px по стороне) до MAX_IMAGE_DIMENSION - без этого OCR работает
-    в разы медленнее почти без выигрыша в точности."""
-    height, width = image.shape[:2]
-    longest_side = max(height, width)
-    if longest_side <= MAX_IMAGE_DIMENSION:
-        return image
-    scale = MAX_IMAGE_DIMENSION / longest_side
-    return cv2.resize(image, (int(width * scale), int(height * scale)), interpolation=cv2.INTER_AREA)
-
-
 def reconstruct_text_from_data(data: dict) -> str:
-    """Собирает читаемый текст из результата pytesseract.image_to_data,
-    группируя распознанные слова по строкам (block/par/line). Так же
-    удобно получить и текст, и confidence из одного вызова Tesseract,
-    вместо двух отдельных вызовов (image_to_string + image_to_data),
-    что вдвое быстрее (см. оптимизацию в Фазе 1)."""
     lines: dict = {}
     for i, word in enumerate(data["text"]):
         if not word.strip():
@@ -142,9 +202,6 @@ def reconstruct_text_from_data(data: dict) -> str:
 
 
 def run_ocr(gray_image: np.ndarray) -> tuple:
-    """Запускает Tesseract на чёрно-белом изображении. Возвращает
-    (сырой_текст, средний_confidence). Один вызов image_to_data вместо
-    отдельных вызовов для текста и confidence."""
     data = pytesseract.image_to_data(
         gray_image, lang=TESSERACT_LANG, config=TESSERACT_CONFIG,
         output_type=pytesseract.Output.DICT,
@@ -155,23 +212,38 @@ def run_ocr(gray_image: np.ndarray) -> tuple:
     return raw_text, mean_confidence
 
 
-# Извлечение блока состава и блока аллергенов из сырого OCR-текста
+# ---------------------------------------------------------------------
+# Извлечение блока состава и блока аллергенов (Фаза 1, без изменений)
+# ---------------------------------------------------------------------
+
+COMPOSITION_START_CANDIDATES = ["состав", "ингредиенты"]
+ALLERGEN_START_CANDIDATES = ["содержит", "содержать", "может"]
+
+# Отдельная формулировка предупреждения о перекрёстном загрязнении:
+# "Произведено на предприятии, где используются [аллергены]" — не содержит
+# слов "может"/"содержит" вообще, поэтому старая граница её не ловила, и
+# такой текст утекал в extracted_composition, а перечисленные там аллергены
+# (например, арахис, горчица) матчились как настоящие ингредиенты состава
+# с уверенностью 1.0 — хотя по смыслу это предупреждение о возможных следах
+# из-за общего производства, а не гарантированный ингредиент ЭТОГО продукта.
+# Разница критична для продукта, отвечающего за безопасность состава.
+FACILITY_WARNING_START_CANDIDATES = ["произведено", "производстве", "предприятии"]
+COMPOSITION_END_MARKERS = [
+    "пищевая ценность", "энергетическая ценность", "условия хранения",
+    "срок годности", "масса нетто", "хранить при", "калорийность",
+]
+_HOMOGLYPH_TABLE = str.maketrans({
+    "A": "А", "B": "В", "C": "С", "E": "Е", "H": "Н", "K": "К",
+    "M": "М", "O": "О", "P": "Р", "T": "Т", "X": "Х", "Y": "У",
+    "a": "а", "c": "с", "e": "е", "o": "о", "p": "р", "x": "х", "y": "у",
+})
 
 
 def _normalize_homoglyphs(text: str) -> str:
-    """Заменяет латинские буквы, визуально похожие на кириллические
-    (частая ошибка OCR на капсом-этикетках), на кириллические аналоги.
-    Замена посимвольная - длина строки не меняется, индексы остаются
-    верными относительно исходного текста."""
     return text.translate(_HOMOGLYPH_TABLE)
 
 
 def _find_fuzzy_match(text: str, candidates: list, search_from: int = 0):
-    """Ищет в тексте слово, похожее на одно из candidates (расстояние
-    Левенштейна в пределах порога, зависящего от длины слова), начиная
-    с позиции search_from. Нужно, чтобы находить заголовки вроде 'Состав'
-    даже если OCR распознал их с опечаткой. Возвращает (start, end)
-    самого левого совпадения в исходной строке, либо None."""
     normalized = _normalize_homoglyphs(text).lower()
     best_match = None
     for m in re.finditer(r"[а-яё]+", normalized):
@@ -189,82 +261,73 @@ def _find_fuzzy_match(text: str, candidates: list, search_from: int = 0):
 
 
 def find_section_start(text: str, candidates: list, search_from: int = 0):
-    """Возвращает индекс КОНЦА найденного слова-заголовка (текст после
-    заголовка начинается с этого индекса), либо None."""
     match = _find_fuzzy_match(text, candidates, search_from)
     return match[1] if match else None
 
 
 def find_fuzzy_boundary(text: str, candidates: list, search_from: int = 0):
-    """Возвращает индекс НАЧАЛА найденного слова - используется, чтобы
-    обрезать текст ПЕРЕД этим словом (например, перед 'может содержать',
-    которое относится уже к аллергенам, а не к составу)."""
     match = _find_fuzzy_match(text, candidates, search_from)
     return match[0] if match else None
 
 
 def extract_composition_block(raw_text: str) -> str:
-    """Вырезает из полного OCR-текста этикетки только блок состава: от
-    заголовка 'Состав'/'Ингредиенты' до ближайшей границы — явного
-    маркера конца (пищевая ценность, срок годности и т.д.) или начала
-    блока аллергенов ('может содержать'/'содержит'), в зависимости от
-    того, что встретилось раньше. Если заголовок не найден вообще,
-    возвращает весь текст как есть."""
     text = raw_text.replace("\n", " ")
-
     start_idx = find_section_start(text, COMPOSITION_START_CANDIDATES)
     if start_idx is None:
         return text
-
     end_idx = find_fuzzy_boundary(text, ALLERGEN_START_CANDIDATES, search_from=start_idx)
+
+    # Ещё одна граница — предупреждение о перекрёстном загрязнении, у
+    # которого своя формулировка, не пересекающаяся с "может/содержит"
+    # (см. комментарий у FACILITY_WARNING_START_CANDIDATES выше).
+    facility_boundary = find_fuzzy_boundary(text, FACILITY_WARNING_START_CANDIDATES, search_from=start_idx)
+    if facility_boundary is not None and (end_idx is None or facility_boundary < end_idx):
+        end_idx = facility_boundary
+
     lowered = text.lower()
     for marker in COMPOSITION_END_MARKERS:
         pos = lowered.find(marker, start_idx)
         if pos != -1 and (end_idx is None or pos < end_idx):
             end_idx = pos
-
     segment = text[start_idx:end_idx] if end_idx is not None else text[start_idx:]
     return segment.strip(" :–—-.,;\"'«»_—|\\")
 
 
 def extract_allergens_block(raw_text: str) -> str:
-    """Вырезает блок аллергенов ('Содержит глютен...'/'Может содержать
-    следы...') отдельным полем от состава - это предупреждение, а не
-    ингредиент, и в продукте должно уходить в модуль персонализации, а
-    не в общий состав. Поиск ограничен текстом ПОСЛЕ заголовка состава,
-    чтобы случайные совпадения в тексте до 'Состав:' (например, в адресе
-    производителя) не давали ложных срабатываний. Возвращает пустую
-    строку, если на этикетке такого блока нет."""
     text = raw_text.replace("\n", " ")
-
     composition_start = find_section_start(text, COMPOSITION_START_CANDIDATES)
     search_from = composition_start if composition_start is not None else 0
-
     start_idx = find_section_start(text, ALLERGEN_START_CANDIDATES, search_from=search_from)
     if start_idx is None:
-        return ""
-
+        # Формулировка "может/содержит" не нашлась — пробуем формулировку
+        # про перекрёстное загрязнение ("произведено на предприятии, где
+        # используются..."), чтобы это предупреждение попало в allergens,
+        # а не потерялось и не утекло в состав как настоящие ингредиенты.
+        start_idx = find_section_start(text, FACILITY_WARNING_START_CANDIDATES, search_from=search_from)
+        if start_idx is None:
+            return ""
     tail = text[start_idx:].lstrip(" :–—-.")
     positions = [pos for pos in (tail.lower().find(m) for m in COMPOSITION_END_MARKERS) if pos != -1]
     if positions:
         tail = tail[:min(positions)]
-
     return tail.strip(" .,:;\"'«»_—|\\")
 
 
-# HTTP-эндпоинты
+# ---------------------------------------------------------------------
+# HTTP-эндпоинты — распознавание
+# ---------------------------------------------------------------------
 
 @app.get("/health")
 def health_check():
-    """Проверка сервиса."""
-    return {"status": "ok"}
+    return {
+        "status": "ok",
+        "dictionary_size": len(INGREDIENT_DICTIONARY),
+        "pending_reviews": rs.count_pending_reviews(),
+    }
 
 
 @app.post("/recognize", response_model=RecognizeResponse)
 def recognize(request: RecognizeRequest) -> RecognizeResponse:
-    """Основной эндпоинт: принимает фото этикетки в base64, возвращает
-    сырой текст + извлечённые состав и аллергены. Без CV-препроцессинга
-    и без сопоставления с базой ингредиентов - упрощённая версия для теста интеграции на хороших фото."""
     start_time = time.time()
 
     image = decode_base64_image(request.image)
@@ -277,9 +340,11 @@ def recognize(request: RecognizeRequest) -> RecognizeResponse:
         )
 
     try:
-        resized = resize_if_needed(image)
-        gray = cv2.cvtColor(resized, cv2.COLOR_BGR2GRAY)
-        raw_text, confidence = run_ocr(gray)
+        # Фаза 3: адаптивный препроцессинг вместо простого ресайза —
+        # апскейл по измеренной высоте слова + компенсирующая резкость,
+        # CLAHE отключена (дважды подтверждённый вред, см. adaptive_preprocessing.py)
+        processed_gray, _metrics = adaptive_enhance(image)
+        raw_text, confidence = run_ocr(processed_gray)
     except Exception as exc:
         return RecognizeResponse(
             request_id=request.request_id,
@@ -288,8 +353,50 @@ def recognize(request: RecognizeRequest) -> RecognizeResponse:
             error=ErrorBlock(code="INTERNAL_ERROR", message=str(exc)),
         )
 
+    # Детектор опасных E-кодов запускается ВСЕГДА, независимо от того, что
+    # будет дальше (гейт по confidence, извлечение состава и т.д.) — см.
+    # обоснование в docstring HazardFlag. Сканирует сырой текст целиком, а
+    # не extracted_composition, чтобы не зависеть от того, правильно ли
+    # нашлись границы блока состава.
+    hazard_findings = hz.detect_hazards(raw_text)
+    flagged_hazards = [HazardFlag(**h) for h in hazard_findings]
+
+    # Находки с certainty="needs_verification" — на обязательную ручную
+    # проверку, с приоритетом в очереди (is_hazard=True, см. review_store).
+    needs_verification = [h for h in hazard_findings if h["certainty"] == "needs_verification"]
+    if needs_verification:
+        review_candidates_from_hazards = [
+            {
+                "token_raw": h["token_raw"],
+                "candidate_canonical_name": h["canonical_name"],
+                "match_score": 0.5,  # синтетическое значение — здесь не по общей шкале score,
+                # а по факту "нечёткое совпадение с опасным кодом, нужна проверка человеком"
+                "was_accepted": False,
+            }
+            for h in needs_verification
+        ]
+        rs.add_review_candidates(request.request_id, review_candidates_from_hazards, is_hazard=True)
+
+    if confidence < CONFIDENCE_RETAKE_THRESHOLD:
+        return RecognizeResponse(
+            request_id=request.request_id,
+            status="needs_retake",
+            processing_time_ms=round((time.time() - start_time) * 1000),
+            ocr=OcrBlock(raw_text=raw_text, ocr_confidence=confidence),
+            flagged_hazards=flagged_hazards,  # не теряем даже при плохом фото
+            retake_reason=f"Низкая уверенность распознавания ({confidence:.2f} < {CONFIDENCE_RETAKE_THRESHOLD}). "
+                          f"Попросите пользователя переснять фото при лучшем освещении, ближе к тексту состава.",
+        )
+
     composition = extract_composition_block(raw_text)
     allergens = extract_allergens_block(raw_text)
+
+    match_result = im.match_composition(composition, INGREDIENT_DICTIONARY)
+    matched_ingredients = [MatchedIngredient(**m) for m in match_result["ingredients"]]
+
+    # Активное обучение: не логируем всё подряд, а кладём в очередь на
+    # ревью только "неуверенные" случаи — их и стоит проверять вручную.
+    review_ids = rs.add_review_candidates(request.request_id, match_result["review_candidates"])
 
     return RecognizeResponse(
         request_id=request.request_id,
@@ -298,4 +405,51 @@ def recognize(request: RecognizeRequest) -> RecognizeResponse:
         ocr=OcrBlock(raw_text=raw_text, ocr_confidence=confidence),
         extracted_composition=composition,
         extracted_allergens=allergens,
+        ingredients=matched_ingredients,
+        unmatched_tokens=match_result["unmatched_tokens"],
+        flagged_hazards=flagged_hazards,
+        queued_for_review=len(review_ids) + len(needs_verification),
+    )
+
+
+# ---------------------------------------------------------------------
+# HTTP-эндпоинты — активное обучение и ручные правки
+# ---------------------------------------------------------------------
+
+@app.get("/review/pending", response_model=List[ReviewItem])
+def get_pending_reviews(limit: int = 20):
+    """Отдаёт очередь токенов, где эвристика сама не уверена (score в
+    середине диапазона) — быстро посмотреть и сказать да/нет через
+    /review/label. Не общий лог всех токенов, а именно спорные случаи."""
+    return rs.get_pending_reviews(limit=limit)
+
+
+@app.post("/review/label", response_model=LabelReviewResponse)
+def label_review(request: LabelReviewRequest) -> LabelReviewResponse:
+    """Разметка одного элемента очереди. Если is_correct=False, можно сразу
+    указать corrected_canonical_name — тогда получится не один обучающий
+    пример, а два: 'это сопоставление неверное' + 'а вот это верное'."""
+    result = rs.label_review(
+        request.review_id, request.is_correct, request.corrected_canonical_name
+    )
+    if result is None:
+        return LabelReviewResponse(
+            review_id=request.review_id, status="not_found",
+            message="Элемент очереди не найден — возможно, уже размечен или review_id неверный.",
+        )
+    return LabelReviewResponse(
+        review_id=request.review_id, status="labeled",
+        message="Записано в decision_tree.training_data.",
+    )
+
+
+@app.post("/correct", response_model=ManualCorrectionResponse)
+def correct_ingredient(request: ManualCorrectionRequest) -> ManualCorrectionResponse:
+    """Прямая ручная правка в обход очереди на ревью — например, когда
+    пользователь в приложении поправил неправильно распознанный ингредиент.
+    Сразу даёт готовый обучающий пример более высокого доверия, чем
+    внутреннее ревью (source='manual_correction' в decision_tree.training_data)."""
+    rs.add_manual_correction(request.request_id, request.token_raw, request.corrected_canonical_name)
+    return ManualCorrectionResponse(
+        status="ok", message="Правка сохранена в decision_tree.training_data.",
     )
