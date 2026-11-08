@@ -53,15 +53,57 @@ import pytesseract
 from adaptive_preprocessing import adaptive_enhance
 import ingredient_matcher as im
 
+# ingredient_db — опциональная зависимость (нужен psycopg2 + DATABASE_URL),
+# импортируем лениво внутри load_dictionary(), чтобы --dictionary-source json
+# (поведение по умолчанию, как и раньше) продолжал работать даже без БД под рукой.
+
 # Значения по умолчанию — прогон на исходных 100 фото (пилот, участвовавших
 # в отладке). Для независимой проверки на новых фото передай --photos_dir /
 # --ground_truth / --results явно (см. блок argparse в main) — и, что
 # важнее, НЕ трогай --dictionary: он должен остаться тем же файлом, что
 # собран из исходных 100, иначе тест снова "подсматривает ответы", ради
 # чего вообще заводилось разделение (см. фидбэк научрука).
+# --dictionary-source db эту логику не нарушает: он не подменяет словарь
+# на "подсмотренный из фото", а просто берёт текущий каталог БД вместо
+# статического json — это отдельная, новая конфигурация для сравнения,
+# а не замена старого пилота.
 PHOTOS_DIR = Path("data/photos")
 GROUND_TRUTH_PATH = Path("data/ground_truth.json")
 DICTIONARY_PATH = Path("ingredient_dictionary.json")
+
+
+def load_dictionary(source: str, dictionary_path: Path):
+    """Возвращает (dictionary: list[str], label: str, alias_lookup: dict|None).
+
+    alias_lookup — нормализованная строка -> {ingredient_id, canonical_name_ru,
+    e_code, category}. Для source == "json" всегда None (там dictionary и
+    так состоит из канонических имён — разрешать через alias_lookup нечего).
+    Для source == "db" — реальный alias_lookup из БД: без него и
+    predicted_set_heuristic/predicted_set_exact, и сам ingredient_matcher
+    сравнивают СЛУЧАЙНО СОВПАВШУЮ СТРОКУ (алиас ИЛИ каноническое имя — по
+    строке не отличить) с эталоном напрямую, а при словаре, где алиасов
+    (5911) в разы больше канонических имён (1490), это систематически
+    завышает число "ложных" fp/fn на семантически верных совпадениях.
+
+    source == "json" — как раньше, плоский список из dictionary_path.
+    source == "db"   — текущий каталог ингредиентов из БД (catalog.ingredients
+    + catalog.ingredient_aliases), через ingredient_db.load_ingredient_catalog().
+    Требует переменную окружения DATABASE_URL (её задаёт сама Катя, скрипт
+    её не просит и никуда не логирует)."""
+    if source == "json":
+        if not dictionary_path.exists():
+            print(f"Не найден {dictionary_path}.")
+            return None, None, None
+        dictionary = json.loads(dictionary_path.read_text(encoding="utf-8"))
+        return dictionary, f"{dictionary_path} ({len(dictionary)} записей)", None
+
+    if source == "db":
+        import ingredient_db as idb  # лениво — чтобы json-режим не требовал psycopg2
+        dictionary, alias_lookup = idb.load_ingredient_catalog()
+        label = f"БД catalog (ingredients+aliases), {len(dictionary)} строк сопоставления"
+        return dictionary, label, alias_lookup
+
+    raise ValueError(f"Неизвестный --dictionary-source: {source!r} (ожидается 'json' или 'db')")
 RESULTS_PATH = Path("results/pilot_eval_results.json")
 
 TESSERACT_LANG = "rus"
@@ -213,18 +255,34 @@ def compute_wer(predicted: str, reference: str) -> float:
 # Ingredient-level множества для B0 (точное совпадение) и B1 (эвристика)
 # ---------------------------------------------------------------------
 
-def reference_ingredient_set(ground_truth_text: str) -> set:
+def _resolve_token(token: str, alias_lookup: dict) -> str:
+    """Если token сам по себе — известный алиас/каноническое имя в БД,
+    приводит его к каноническому имени. Нужно, чтобы эталон и предсказание
+    сравнивались на одном языке: иначе, например, эталонный токен
+    "сахар белый кристаллический" (один из алиасов) никогда не совпадёт
+    с предсказанием "сахар" (канонический вариант), хотя это один и тот
+    же ингредиент — и наоборот."""
+    if not alias_lookup:
+        return token
+    entry = alias_lookup.get(token)
+    if not entry:
+        return token
+    canonical = entry.get("canonical_name_ru")
+    return canonical.strip().lower() if canonical else token
+
+
+def reference_ingredient_set(ground_truth_text: str, alias_lookup: dict = None) -> set:
     tokens = [im.normalize_token(t) for t in im.split_top_level(ground_truth_text)]
-    return {t for t in tokens if len(t) > 1}
+    return {_resolve_token(t, alias_lookup) for t in tokens if len(t) > 1}
 
 
-def predicted_set_exact(composition_text: str, dictionary_set: set) -> set:
+def predicted_set_exact(composition_text: str, dictionary_set: set, alias_lookup: dict = None) -> set:
     tokens = [im.normalize_token(t) for t in im.split_top_level(composition_text)]
-    return {t for t in tokens if t in dictionary_set}
+    return {_resolve_token(t, alias_lookup) for t in tokens if t in dictionary_set}
 
 
-def predicted_set_heuristic(composition_text: str, dictionary: list) -> set:
-    result = im.match_composition(composition_text, dictionary)
+def predicted_set_heuristic(composition_text: str, dictionary: list, alias_lookup: dict = None) -> set:
+    result = im.match_composition(composition_text, dictionary, alias_lookup=alias_lookup)
     return {item["canonical_name"] for item in result["ingredients"]}
 
 
@@ -241,24 +299,25 @@ def prf(tp: int, fp: int, fn: int, beta: float = 1.0) -> dict:
 # ---------------------------------------------------------------------
 
 def main(photos_dir: Path = PHOTOS_DIR, ground_truth_path: Path = GROUND_TRUTH_PATH,
-         dictionary_path: Path = DICTIONARY_PATH, results_path: Path = RESULTS_PATH):
+         dictionary_path: Path = DICTIONARY_PATH, results_path: Path = RESULTS_PATH,
+         dictionary_source: str = "json"):
     if not photos_dir.exists():
         print(f"Папка {photos_dir} не найдена.")
         return
     if not ground_truth_path.exists():
         print(f"Не найден {ground_truth_path} — без эталона метрики не посчитать.")
         return
-    if not dictionary_path.exists():
-        print(f"Не найден {dictionary_path}.")
+
+    dictionary, dictionary_label, alias_lookup = load_dictionary(dictionary_source, dictionary_path)
+    if dictionary is None:
         return
+    dictionary_set = set(dictionary)
 
     ground_truth = json.loads(ground_truth_path.read_text(encoding="utf-8"))
-    dictionary = json.loads(dictionary_path.read_text(encoding="utf-8"))
-    dictionary_set = set(dictionary)
 
     print(f"Фото:      {photos_dir}")
     print(f"Эталон:    {ground_truth_path}")
-    print(f"Словарь:   {dictionary_path} ({len(dictionary)} записей)")
+    print(f"Словарь:   {dictionary_label}")
     print(f"Результат: {results_path}\n")
 
     photos = sorted([p for p in photos_dir.iterdir() if p.suffix.lower() in (".jpg", ".jpeg", ".png")])
@@ -276,7 +335,7 @@ def main(photos_dir: Path = PHOTOS_DIR, ground_truth_path: Path = GROUND_TRUTH_P
 
     for photo in photos:
         expected = ground_truth[photo.name]
-        reference_set = reference_ingredient_set(expected)
+        reference_set = reference_ingredient_set(expected, alias_lookup=alias_lookup)
         category = photo.name.split("_")[0]
 
         image = cv2.imread(str(photo))
@@ -301,10 +360,10 @@ def main(photos_dir: Path = PHOTOS_DIR, ground_truth_path: Path = GROUND_TRUTH_P
         a1_composition = extract_composition_block(a1_raw)
 
         variants = {
-            "A0_B0": (a0_composition, predicted_set_exact(a0_composition, dictionary_set), a0_time_ms),
-            "A0_B1": (a0_composition, predicted_set_heuristic(a0_composition, dictionary), a0_time_ms),
-            "A1_B0": (a1_composition, predicted_set_exact(a1_composition, dictionary_set), a1_time_ms),
-            "A1_B1": (a1_composition, predicted_set_heuristic(a1_composition, dictionary), a1_time_ms),
+            "A0_B0": (a0_composition, predicted_set_exact(a0_composition, dictionary_set, alias_lookup), a0_time_ms),
+            "A0_B1": (a0_composition, predicted_set_heuristic(a0_composition, dictionary, alias_lookup), a0_time_ms),
+            "A1_B0": (a1_composition, predicted_set_exact(a1_composition, dictionary_set, alias_lookup), a1_time_ms),
+            "A1_B1": (a1_composition, predicted_set_heuristic(a1_composition, dictionary, alias_lookup), a1_time_ms),
         }
 
         photo_entry = {"filename": photo.name, "category": category}
@@ -396,11 +455,20 @@ if __name__ == "__main__":
     parser.add_argument("--ground-truth", type=Path, default=GROUND_TRUTH_PATH,
                          help=f"JSON с эталонными составами (по умолчанию {GROUND_TRUTH_PATH})")
     parser.add_argument("--dictionary", type=Path, default=DICTIONARY_PATH,
-                         help=f"Словарь ингредиентов (по умолчанию {DICTIONARY_PATH}) — "
-                              f"для независимой проверки НЕ менять на пересобранный")
+                         help=f"Словарь ингредиентов, если --dictionary-source=json "
+                              f"(по умолчанию {DICTIONARY_PATH}) — для независимой "
+                              f"проверки на том же словаре НЕ менять на пересобранный")
+    parser.add_argument("--dictionary-source", choices=["json", "db"], default="json",
+                         help="json (по умолчанию) — словарь из --dictionary, как раньше. "
+                              "db — текущий каталог из БД (catalog.ingredients + "
+                              "catalog.ingredient_aliases) через ingredient_db.py; "
+                              "требует переменную окружения DATABASE_URL (задай её сама, "
+                              "скрипт её не просит и никуда не пишет), и psycopg2 в окружении.")
     parser.add_argument("--results", type=Path, default=RESULTS_PATH,
                          help=f"Куда сохранить подробный JSON (по умолчанию {RESULTS_PATH}) — "
-                              f"укажи отдельное имя, чтобы не перезаписать пилотный прогон")
+                              f"укажи отдельное имя, чтобы не перезаписать предыдущий прогон "
+                              f"(например results/pilot_eval_results_db.json для прогона на БД)")
     args = parser.parse_args()
     main(photos_dir=args.photos_dir, ground_truth_path=args.ground_truth,
-         dictionary_path=args.dictionary, results_path=args.results)
+         dictionary_path=args.dictionary, results_path=args.results,
+         dictionary_source=args.dictionary_source)

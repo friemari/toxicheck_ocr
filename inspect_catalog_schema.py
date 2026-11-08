@@ -10,6 +10,7 @@
 
 import os
 import sys
+from db_connection import get_connection
 
 try:
     import psycopg2
@@ -17,16 +18,11 @@ except ImportError:
     print("Нужен psycopg2: pip install psycopg2-binary --break-system-packages")
     sys.exit(1)
 
-DATABASE_URL = os.environ.get("DATABASE_URL")
-if not DATABASE_URL:
-    print("Задай переменную окружения DATABASE_URL.")
-    sys.exit(1)
-
 SCHEMA = "catalog"
 
 
 def main():
-    conn = psycopg2.connect(DATABASE_URL)
+    conn = get_connection()
     cur = conn.cursor()
 
     cur.execute("""

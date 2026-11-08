@@ -33,16 +33,11 @@ import uuid
 from typing import Optional
 
 import psycopg2
+from db_connection import get_connection
 
 
 def _get_connection(database_url: Optional[str] = None):
-    url = database_url or os.environ.get("DATABASE_URL")
-    if not url:
-        raise RuntimeError(
-            "Нет строки подключения к БД. Задай переменную окружения "
-            "DATABASE_URL (та же, что использует ingredient_db.py)."
-        )
-    return psycopg2.connect(url)
+    return get_connection(database_url)
 
 
 def _insert_training_example(cur, token_raw: str, canonical_name: str, label: int, source: str) -> None:

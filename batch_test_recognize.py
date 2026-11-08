@@ -47,7 +47,7 @@ def send_photo(path: Path) -> dict:
         return {"filename": path.name, "status": None, "error": str(exc)}
 
 
-def print_summary(results: list) -> None:
+def print_summary(results: list, results_path: Path) -> None:
     print("\n" + "=" * 60)
     print(f"ИТОГ (n={len(results)})")
     print("=" * 60)
@@ -97,13 +97,17 @@ def print_summary(results: list) -> None:
         for r in errors:
             print(f"  {r['filename']:20s} {r.get('error', 'неизвестная ошибка')}")
 
-    print(f"\nПолные ответы сохранены в {RESULTS_PATH}")
+    print(f"\nПолные ответы сохранены в {results_path}")
 
 
 def main():
     parser = argparse.ArgumentParser(description="Пакетный прогон фото через /recognize")
     parser.add_argument("photos_dir", type=str, help="Папка с фото")
     parser.add_argument("--limit", type=int, default=None, help="Ограничить количество фото (по умолчанию — все)")
+    parser.add_argument(
+        "--results", type=Path, default=RESULTS_PATH,
+        help=f"Файл для полных ответов (по умолчанию {RESULTS_PATH})",
+    )
     args = parser.parse_args()
 
     photos_dir = Path(args.photos_dir)
@@ -128,10 +132,10 @@ def main():
         results.append(result)
         print(result.get("status") or f"ошибка: {result.get('error')}")
 
-    RESULTS_PATH.parent.mkdir(exist_ok=True)
-    RESULTS_PATH.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
+    args.results.parent.mkdir(parents=True, exist_ok=True)
+    args.results.write_text(json.dumps(results, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    print_summary(results)
+    print_summary(results, args.results)
 
 
 if __name__ == "__main__":

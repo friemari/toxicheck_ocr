@@ -32,16 +32,11 @@ import os
 from typing import Optional
 
 import psycopg2
+from db_connection import get_connection
 
 
 def _get_connection(database_url: Optional[str] = None):
-    url = database_url or os.environ.get("DATABASE_URL")
-    if not url:
-        raise RuntimeError(
-            "Нет строки подключения к БД. Передай database_url явно или "
-            "задай переменную окружения DATABASE_URL."
-        )
-    return psycopg2.connect(url)
+    return get_connection(database_url)
 
 
 def load_ingredient_catalog(database_url: Optional[str] = None) -> tuple:
@@ -226,6 +221,13 @@ def resolve_canonical(matched_string: str, alias_lookup: dict) -> dict:
     Эта функция возвращает запись из alias_lookup, чтобы отдать в ответе
     сервиса настоящее каноническое название, e_code и id, а не ту строку,
     которая случайно совпала с OCR-токеном.
+
+    ОБНОВЛЕНИЕ: начиная с версии match_composition()/find_best_match() с
+    параметром alias_lookup (ingredient_matcher.py), это разрешение
+    делается АВТОМАТИЧЕСКИ внутри них — отдельно вызывать эту функцию в
+    обычном потоке ocr_service.py больше не нужно. Оставлена как
+    самостоятельная утилита на случай, если понадобится разрешить строку
+    в каноническое имя где-то ещё, отдельно от match_composition().
 
     Возвращает alias_lookup[matched_string] либо пустую "заглушку", если
     почему-то не нашлось (не должно происходить, dictionary и alias_lookup

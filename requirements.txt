@@ -20,6 +20,10 @@ requests==2.32.3
 
 # --- Подключение к БД ингредиентов на Railway (ingredient_db.py) ---
 psycopg2-binary==2.9.9
+sshtunnel==0.4.0
+# sshtunnel 0.4.0 пока несовместим с Paramiko 4 (в нём удалён DSSKey).
+paramiko>=3.4,<4
+python-dotenv==1.0.1
  
 # --- Альтернативный OCR-движок для сравнения (Фаза 3, направление 3) ---
 easyocr==1.7.2
