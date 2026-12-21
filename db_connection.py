@@ -1,9 +1,4 @@
-"""Подключение к PostgreSQL через защищённый SSH-туннель ToxiCheck.
-
-Пароль БД берётся из ``DATABASE_PASSWORD`` (предпочтительно),
-``POSTGRES_PASSWORD`` или, для совместимости, из ``DATABASE_URL``. Сам URL
-через сеть не используется: PostgreSQL всегда доступен только через туннель.
-"""
+"""Подключает PostgreSQL через защищённый SSH-туннель."""
 
 import atexit
 import os
@@ -14,10 +9,7 @@ from urllib.parse import unquote, urlparse
 import psycopg2
 from dotenv import load_dotenv
 
-# sshtunnel 0.4.0 ещё перечисляет DSA-ключи через paramiko.DSSKey, а в
-# Paramiko 4 этот устаревший класс удалён. Подставляем заглушку только для
-# перебора типов: DSA-ключи по-прежнему не принимаются, а RSA/ECDSA/Ed25519
-# (включая ключ ToxiCheck) продолжают обрабатываться штатно.
+
 import paramiko
 
 if not hasattr(paramiko, "DSSKey"):
@@ -31,17 +23,14 @@ if not hasattr(paramiko, "DSSKey"):
 from sshtunnel import SSHTunnelForwarder
 
 
-# Локальный .env намеренно не попадает в Git (см. .gitignore). Загружаем
-# абсолютным путём рядом с модулем, чтобы запуск из другой рабочей папки
-# тоже использовал настройки этого проекта.
 load_dotenv(Path(__file__).with_name(".env"))
 
 
 SSH_HOST = "195.209.209.111"
 SSH_USER = "db_tunnel"
 DEFAULT_SSH_KEY = Path.home() / ".ssh" / "toxicheck-db"
-# По умолчанию используем ~/.ssh/toxicheck-db; локальный .env может указать
-# другое расположение приватного ключа, не копируя его в репозиторий.
+
+
 SSH_KEY = Path(os.environ.get("TOXICHECK_SSH_KEY_PATH", str(DEFAULT_SSH_KEY))).expanduser()
 SSH_HOST_KEY_LINE = (
     "ssh-ed25519 "
@@ -50,14 +39,7 @@ SSH_HOST_KEY_LINE = (
 
 
 def _parsed_host_key() -> paramiko.PKey:
-    """Превращает строку known_hosts в объект PKey, который понимает sshtunnel.
-
-    sshtunnel 0.4.0 передаёт ssh_host_key как есть в Transport.connect(hostkey=...),
-    а paramiko (начиная с 3.x) там ожидает объект PKey и зовёт hostkey.get_name() —
-    на голой строке это падает с "'str' object has no attribute 'get_name'".
-    HostKeyEntry.from_line() — штатный парсер строки формата known_hosts у paramiko,
-    он уже возвращает нужный объект ключа (.key).
-    """
+    """Преобразует known_hosts в ключ для SSH-туннеля."""
     entry = paramiko.hostkeys.HostKeyEntry.from_line(f"{SSH_HOST} {SSH_HOST_KEY_LINE}")
     if entry is None or entry.key is None:
         raise RuntimeError(f"Не удалось распарсить SSH_HOST_KEY_LINE: {SSH_HOST_KEY_LINE!r}")

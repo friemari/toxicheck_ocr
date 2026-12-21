@@ -1,21 +1,4 @@
-"""
-Фаза 3, направление 3 — сравнение движков: Tesseract v5 vs EasyOCR.
-
-Специально БЕЗ CV-препроцессинга с обеих сторон — сравниваем движки
-"из коробки", чтобы не путать эффект от движка с эффектом от обработки
-изображения. Если EasyOCR даст ощутимый выигрыш здесь, тогда уже можно
-пробовать комбинировать его с адаптивным препроцессингом отдельно.
-
-ВАЖНО:
-- Первый запуск скачает модели EasyOCR (несколько сотен МБ), нужен интернет,
-  может занять время.
-- EasyOCR обычно заметно медленнее Tesseract на CPU — это ожидаемо,
-  не баг. Если GPU нет, тест может идти долго на всех 29 фото.
-
-Использование: как и раньше — фото в data/photos/, эталон в
-data/ground_truth.json.
-    python3 engine_comparison_test.py
-"""
+"""Сравнивает Tesseract и EasyOCR на одном наборе фотографий."""
 
 import json
 import re
@@ -129,8 +112,8 @@ def run_tesseract(gray_image) -> tuple:
 
 def run_easyocr(reader, image_bgr) -> tuple:
     start = time.time()
-    # detail=1 даёт (bbox, text, confidence) — берём только текст,
-    # сортировка по вертикали+горизонтали для сохранения порядка строк
+
+
     results = reader.readtext(image_bgr, detail=1, paragraph=False)
     results_sorted = sorted(results, key=lambda r: (r[0][0][1], r[0][0][0]))
     text = "\n".join(r[1] for r in results_sorted)

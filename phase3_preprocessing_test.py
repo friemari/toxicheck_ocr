@@ -1,12 +1,4 @@
-"""
-Фаза 3 — A/B тест препроцессинга: сравниваем OCR "как есть" vs "после
-enhance_image()" на одних и тех же фото, чтобы доказать реальный эффект,
-а не полагаться на визуальное впечатление.
-
-Использование: то же самое, что и baseline_ocr_test.py — фото в
-data/photos/, эталон в data/ground_truth.json.
-    python phase3_preprocessing_test.py
-"""
+"""Сравнивает OCR до и после предобработки изображений."""
 
 import json
 import re
@@ -146,12 +138,12 @@ def process_photo(photo_path: Path, ground_truth: dict) -> dict:
 
     expected = ground_truth.get(photo_path.name)
 
-    # Вариант A: baseline (как в Фазе 1) — только ресайз, без CV-препроцессинга
+
     baseline_gray = cv2.cvtColor(resize_if_needed(image), cv2.COLOR_BGR2GRAY)
     baseline_result = run_ocr_on_array(baseline_gray)
     baseline_composition = extract_composition_block(baseline_result["raw_text"])
 
-    # Вариант B: с препроцессингом Фазы 3 (апскейл + контраст + резкость)
+
     enhanced_gray = enhance_image(image)
     enhanced_result = run_ocr_on_array(enhanced_gray)
     enhanced_composition = extract_composition_block(enhanced_result["raw_text"])

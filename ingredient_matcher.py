@@ -1,41 +1,38 @@
-"""
-Фаза 4 (эвристическая версия) — сопоставление токенов из OCR-текста с
-каноническим словарём ингредиентов.
-
-Почему эвристика, а не обученное дерево: пробовали обучить
-DecisionTreeClassifier на синтетически зашумлённых данных (реальных
-размеченных пар пока нет) — на своей же синтетической проверке дерево
-показало отличные метрики (precision 0.966, recall 0.980), но проиграло
-этой самой эвристике на всех реальных шумных фото из Фазы 1. Причина:
-синтетический генератор шума не отражает реальные ошибки Tesseract
-достаточно точно.
-
-Возвращаться к обучению стоит, когда накопятся РЕАЛЬНЫЕ данные — отсюда
-"зона неуверенности" ниже: вместо того чтобы размечать случайные слова,
-на ревью отправляются только токены, где эвристика сама не уверена
-(оценка совпадения где-то посередине между "явно да" и "явно нет").
-На 50 таких примеров пользы для будущего обучения больше, чем на 500
-случайных, потому что именно эти случаи и определяют, где проходит
-реальная граница решения.
-
-Словарь ingredient_dictionary.json собран из 100 вручную размеченных
-составов (наш ground truth для тестов OCR) — это отправная точка для MVP,
-не полноценная база ингредиентов из Фазы 5.
-"""
+"""Разбирает OCR-текст состава и сопоставляет ингредиенты с каталогом."""
 
 import re
+from bisect import bisect_left, bisect_right
+
+import Levenshtein
+import jellyfish
 
 
-# ---------------------------------------------------------------------
-# Токенизация состава на отдельные ингредиенты
-# ---------------------------------------------------------------------
+FUNCTIONAL_CATEGORIES = frozenset({
+    "консервант", "консерванты", "консерванта",
+    "разрыхлитель", "разрыхлители", "разрыхлителя",
+    "краситель", "красители", "красителя",
+    "антиокислитель", "антиокислители", "антиоксидант", "антиоксиданты",
+    "эмульгатор", "эмульгаторы", "стабилизатор", "стабилизаторы",
+    "загуститель", "загустители", "подсластитель", "подсластители",
+    "регулятор кислотности", "регуляторы кислотности",
+    "усилитель вкуса", "усилители вкуса", "ароматизатор", "ароматизаторы",
+    "желирующий агент", "желирующие агенты", "влагоудерживающий агент",
+    "агент против слёживания", "агент против слеживания",
+})
+_CATEGORY_PREFIX = re.compile(
+    r"^(?:" + "|".join(re.escape(s) for s in sorted(FUNCTIONAL_CATEGORIES, key=len, reverse=True))
+    + r")(?:\s*[:–—-]\s*|\s+)(.+)$", re.IGNORECASE,
+)
+
+
+def strip_functional_category(token: str) -> str:
+    """Отделяет функциональную категорию в начале названия ингредиента."""
+    match = _CATEGORY_PREFIX.match(token.strip())
+    return match.group(1).strip() if match else token
+
 
 def split_top_level(text: str, separators=(",", ";")) -> list:
-    """Разбивает состав на токены по запятым/точкам с запятой, но не внутри
-    скобок. Любой закрывающий символ ()]»}) уменьшает глубину вложенности
-    независимо от того, каким символом скобка была открыта — OCR регулярно
-    путает похожие скобки, и без этого один такой сбой молча склеивает
-    всё до конца строки в один токен."""
+    """Разбивает текст по разделителям верхнего уровня, учитывая скобки."""
     tokens = []
     current = []
     depth = 0
@@ -57,18 +54,8 @@ def split_top_level(text: str, separators=(",", ";")) -> list:
     if current:
         tail = "".join(current).strip()
         if depth > 0:
-            # OCR не просто перепутала скобку — она её вообще не
-            # распознала, и до конца строки глубина вложенности так и не
-            # вернулась к нулю. Живой пример: "...сахар молочный (лактоза),
-            # какао-порошок, ароматизатор." без закрывающей скобки у
-            # внешних "(молоко нормализованное..." — из-за этого два
-            # самостоятельных ингредиента (какао-порошок, ароматизатор)
-            # тихо склеивались в один нечитаемый блок с молоком сгущённым.
-            # Разбиваем "зависший" хвост ещё раз по запятым уже без учёта
-            # вложенности — рискуем разрезать и легитимный вложенный список
-            # внутри составного ингредиента, но потерять пару реальных
-            # ингредиентов из-за пропавшей скобки хуже, чем ошибиться в
-            # границах одного сложного.
+
+
             tokens.extend(t.strip() for t in tail.split(",") if t.strip())
         else:
             tokens.append(tail)
@@ -77,15 +64,7 @@ def split_top_level(text: str, separators=(",", ";")) -> list:
 
 
 def extract_bracketed_segments(token: str) -> tuple:
-    """Отделяет текст токена вне скобок верхнего уровня от содержимого
-    самих скобок (каждая скобка верхнего уровня — отдельный элемент
-    списка). Вложенные скобки внутри скобок НЕ разбираются здесь — их
-    текст остаётся частью своего сегмента и будет раскрыт дальше,
-    рекурсивно, в expand_token_with_brackets.
-
-    Пример: "ароматизатор (стабилизаторы: Е414, Е445)" ->
-        ("ароматизатор ", ["стабилизаторы: Е414, Е445"])
-    """
+    """Отделяет внешний текст токена от сегментов в скобках."""
     outer_chars = []
     inner_segments = []
     inner_buffer = []
@@ -109,45 +88,18 @@ def extract_bracketed_segments(token: str) -> tuple:
             outer_chars.append(ch)
         else:
             inner_buffer.append(ch)
+    if depth > 0 and inner_buffer:
+        inner_segments.append("".join(inner_buffer).strip())
     return "".join(outer_chars), inner_segments
 
 
 def expand_token_with_brackets(token: str) -> list:
-    """Разворачивает один токен состава в список самостоятельных текстов
-    для сопоставления: сам родитель (без текста в скобках) + КАЖДЫЙ
-    отдельный пункт, найденный внутри скобок — а не один общий блок,
-    как было раньше.
-
-    Почему это важно: раньше токен вида
-        "ароматизатор пищевой (стабилизаторы: Е414, Е445; антиокислитель
-        Е330, консервант Е211)"
-    уходил в сопоставление ЦЕЛИКОМ одной строкой. У extract_e_code —
-    .search(), он находит только первый E-код в строке, так что из 3
-    кодов внутри скобок дальше участвовал в сопоставлении только один,
-    а остальные 2 реальные добавки состава пропадали из
-    extracted_composition (хотя hazard_detector их всё равно ловит —
-    он сканирует сырой текст целиком, независимо от токенизации).
-
-    Правила разбора содержимого скобок:
-    - группы разделяются ";" (для случаев "категория1: коды; категория2:
-      коды" на одной этикетке);
-    - если в группе есть ":" — это метка категории ("стабилизаторы:",
-      "подсластители:") перед списком через запятую: саму метку не
-      сохраняем как отдельный "ингредиент" (это не вещество, а название
-      категории), сохраняем только то, что после ":";
-    - элементы после ":" (или вся группа, если ":" нет) разбиваются по
-      "," на отдельные пункты — каждый становится своим токеном для
-      сопоставления;
-    - если внутри такого пункта снова есть скобка (бывает редко,
-      composite-ингредиенты вложены на 2+ уровня) — разворачиваем и его,
-      рекурсивно; бесконечной рекурсии тут быть не может, т.к. глубина
-      строго ограничена реальной вложенностью скобок в тексте.
-    """
+    """Разворачивает составной токен и перечисления в скобках."""
     outer_text, inner_segments = extract_bracketed_segments(token)
     results = []
 
     outer_clean = outer_text.strip(" .,:;\"'«»—-*")
-    if outer_clean:
+    if outer_clean and not (inner_segments and outer_clean.lower() in FUNCTIONAL_CATEGORIES):
         results.append(outer_clean)
 
     for segment in inner_segments:
@@ -157,16 +109,8 @@ def expand_token_with_brackets(token: str) -> list:
             group = group.strip()
             if not group:
                 continue
-            # ВАЖНО: ":" разбираем на уровне каждого пункта ПОСЛЕ разбиения
-            # по запятой, а не на уровне всей группы целиком. Если сначала
-            # искать ":" во всей группе ("фруктоза, подсластители: Е950,
-            # Е954, Е955"), то всё до первого ":" ("фруктоза, подсластители")
-            # целиком уходит в отбрасываемую "метку" — и реальный
-            # ингредиент "фруктоза" перед запятой молча пропадает. Разбивая
-            # сначала по запятой, каждый кусок разбирается независимо:
-            # "фруктоза" (без ":") остаётся обычным пунктом, а метка
-            # "подсластители" отбрасывается только у своего куска
-            # "подсластители: Е950".
+
+
             for piece in split_top_level(group, separators=(",",)):
                 piece = piece.strip()
                 if not piece:
@@ -194,57 +138,12 @@ def normalize_token(token: str) -> str:
     return token.lower()
 
 
-# ---------------------------------------------------------------------
-# Метрики похожести строк (без внешних библиотек)
-# ---------------------------------------------------------------------
-
 def levenshtein_distance(a: str, b: str) -> int:
-    if a == b:
-        return 0
-    if not a:
-        return len(b)
-    if not b:
-        return len(a)
-    prev_row = list(range(len(b) + 1))
-    for i, ca in enumerate(a, start=1):
-        curr_row = [i] + [0] * len(b)
-        for j, cb in enumerate(b, start=1):
-            cost = 0 if ca == cb else 1
-            curr_row[j] = min(prev_row[j] + 1, curr_row[j - 1] + 1, prev_row[j - 1] + cost)
-        prev_row = curr_row
-    return prev_row[-1]
+    return Levenshtein.distance(a, b)
 
 
 def damerau_levenshtein_distance(a: str, b: str) -> int:
-    if a == b:
-        return 0
-    len_a, len_b = len(a), len(b)
-    d = [[0] * (len_b + 2) for _ in range(len_a + 2)]
-    max_dist = len_a + len_b
-    d[0][0] = max_dist
-    for i in range(len_a + 1):
-        d[i + 1][0] = max_dist
-        d[i + 1][1] = i
-    for j in range(len_b + 1):
-        d[0][j + 1] = max_dist
-        d[1][j + 1] = j
-    last_row = {}
-    for i in range(1, len_a + 1):
-        last_col = 0
-        for j in range(1, len_b + 1):
-            i1 = last_row.get(b[j - 1], 0)
-            j1 = last_col
-            cost = 0 if a[i - 1] == b[j - 1] else 1
-            if cost == 0:
-                last_col = j
-            d[i + 1][j + 1] = min(
-                d[i][j] + cost,
-                d[i + 1][j] + 1,
-                d[i][j + 1] + 1,
-                d[i1][j1] + (i - i1 - 1) + 1 + (j - j1 - 1),
-            )
-        last_row[a[i - 1]] = i
-    return d[len_a + 1][len_b + 1]
+    return jellyfish.damerau_levenshtein_distance(a, b)
 
 
 def char_bigrams(s: str) -> set:
@@ -266,27 +165,6 @@ E_CODE_PATTERN = re.compile(
     r"(?<![a-zа-я])[еe][\s\-.,:;?!'\"«»]{0,2}"
     r"(\d{1,2}[\s\-.,:;?!'\"«»Ээ]?\d{1,3})\s?([a-zа-я]?)\b", re.IGNORECASE
 )
-# ВАЖНО, изменено трижды по следам реальных находок на живых и
-# синтетических тестах:
-# 1) раньше паттерн требовал, чтобы ВЕСЬ токен был E-кодом (^...$) — но на
-#    реальных этикетках E-код почти всегда идёт с сопровождающим словом
-#    ("консервант Е211", "краситель Е102"), а не голым кодом. Из-за этого
-#    is_e_code практически никогда не срабатывал на реальном тексте, и
-#    защита "E-коды сравнивать только точно" в match_score() ниже тоже не
-#    включалась — отсюда и утечка (2): разные коды (Е216 и Е211)
-#    нечётко "похожи" по буквам и подменяли друг друга с высоким score.
-#    Теперь ищем код КАК ПОДСТРОКУ (.search, без привязки к границам всего
-#    токена) — (?<![a-zа-я]) слева не даёт зацепиться за букву E внутри
-#    другого слова.
-# 2) класс символов между E и цифрами расширен с "\s?-?\s?" до
-#    "[\s\-.,:;?!'\"«»]{0,2}" — на синтетическом тесте OCR вставила "?"
-#    между E и цифрами (Е?216), что раньше вообще срывало распознавание.
-# 3) добавлена терпимость к мусорному символу ВНУТРИ самого блока цифр
-#    (не только между E и первой цифрой) — на синтетическом тесте кодов
-#    924a/924b OCR стабильно читала "924" как "9Э24" (лишняя кириллическая
-#    "Э" между "9" и "24"), и прежний непрерывный \d{3,4} вообще не
-#    находил совпадения. extract_e_code ниже чистит найденную группу от
-#    нецифровых символов и проверяет длину после очистки.
 
 
 def extract_e_code(token: str):
@@ -316,14 +194,9 @@ def match_score(token: str, candidate: str) -> float:
     return min(score, 1.0)
 
 
-# --- Пороги решения ---
-MATCH_THRESHOLD = 0.55  # см. demo_normalization.py в Фазе 4 — при этом пороге
-# эвристика восстанавливала 75-100% ингредиентов даже на шумных составах
+MATCH_THRESHOLD = 0.55  # минимальная оценка для принятия совпадения
 
-# "Зона неуверенности" — сюда попадают токены, чей лучший score оказался
-# рядом с MATCH_THRESHOLD в любую сторону: и принятые с низкой уверенностью
-# (0.55-0.70), и отклонённые почти-совпадения (0.40-0.55). Именно эти
-# случаи стоит показывать человеку на разметку — не случайные примеры.
+
 UNCERTAIN_LOW = 0.40
 UNCERTAIN_HIGH = 0.70
 
@@ -333,10 +206,7 @@ def is_uncertain(score: float) -> bool:
 
 
 def _is_canonical_entry(candidate: str, alias_lookup: dict) -> bool:
-    """True, если candidate — само каноническое название (а не алиас),
-    согласно alias_lookup. Используется только для тай-брейка между
-    кандидатами с одинаковым score — никогда для принятия/отклонения
-    совпадения, чтобы не менять порог MATCH_THRESHOLD задним числом."""
+    """Проверяет, является ли кандидат каноническим названием."""
     entry = alias_lookup.get(candidate)
     if not entry:
         return False
@@ -345,19 +215,11 @@ def _is_canonical_entry(candidate: str, alias_lookup: dict) -> bool:
 
 
 def _resolve_match(best_candidate: str, alias_lookup: dict) -> dict:
-    """Превращает строку-кандидат (алиас ИЛИ каноническое имя — по самой
-    строке не отличить) в её РЕАЛЬНОЕ каноническое имя + метаданные.
-
-    Без этого шага сравнение "по строке" ложно считает семантически верное
-    совпадение ошибкой, если нашёлся не канонический вариант, а один из
-    алиасов того же ингредиента (а при словаре из БД, где алиасов в разы
-    больше канонических имён, это норма, а не редкость). ingredient_db.py
-    уже содержал готовую функцию resolve_canonical() именно для этого —
-    здесь она просто наконец используется."""
+    """Преобразует совпавшее название или алиас в каноническую запись."""
     entry = alias_lookup.get(best_candidate)
     if entry is None:
-        # Для JSON-словаря или если по какой-то причине строки не нашлось —
-        # ведём себя как раньше: сама строка и есть каноническое имя.
+
+
         return {
             "canonical_name": best_candidate,
             "matched_surface": best_candidate,
@@ -377,53 +239,77 @@ def _resolve_match(best_candidate: str, alias_lookup: dict) -> dict:
 
 def find_best_match(token: str, dictionary: list, threshold: float = MATCH_THRESHOLD,
                      alias_lookup: dict = None):
-    """Возвращает (best_candidate_or_None, best_score) — как раньше.
+    """Находит лучший словарный кандидат и возвращает его оценку."""
+    buckets, lengths = _index_candidates(dictionary)
+    normalized = _index_functional_candidates(dictionary)
+    candidate, score = _match_with_categories(token, buckets, lengths, normalized, alias_lookup)
+    return (candidate, score) if candidate is not None and score >= threshold else (None, score)
 
-    alias_lookup — опционально (словарь из ingredient_db.load_ingredient_catalog()).
-    Если передан, при равном score предпочитаем каноническое имя над
-    алиасом — чище и детерминированнее, но accept/reject по threshold
-    не меняется."""
+
+def _index_candidates(dictionary: list) -> tuple[dict, list[int]]:
+    """Группирует словарь по длине для отбора fuzzy-кандидатов."""
+    buckets = {}
+    for candidate in dictionary:
+        buckets.setdefault(len(candidate), []).append(candidate)
+    return buckets, sorted(buckets)
+
+
+def _index_functional_candidates(dictionary: list) -> dict[str, list[str]]:
+    """Связывает названия без категории с исходными поверхностями каталога."""
+    index = {}
+    for candidate in dictionary:
+        key = strip_functional_category(candidate)
+        index.setdefault(key, []).append(candidate)
+    return index
+
+
+def _match_with_categories(token: str, buckets: dict, lengths: list[int],
+                           normalized: dict, alias_lookup: dict = None):
+    """Сохраняет исходное название при точном или нормализованном совпадении."""
+    if token in buckets.get(len(token), ()):
+        return token, 1.0
+    key = strip_functional_category(token)
+    candidates = normalized.get(key, [])
+    if candidates:
+        identities = {
+            (alias_lookup or {}).get(candidate, {}).get("ingredient_id") or
+            (alias_lookup or {}).get(candidate, {}).get("canonical_name_ru") or candidate
+            for candidate in candidates
+        }
+        if len(identities) == 1:
+            return candidates[0], 1.0
+        return None, 0.0
+    return _best_match(key, buckets, lengths, alias_lookup)
+
+
+def _best_match(token: str, buckets: dict, lengths: list[int], alias_lookup: dict = None):
+    """Возвращает лучший кандидат без применения порога принятия."""
+    exact = buckets.get(len(token), ())
+    if token in exact:
+        return token, 1.0
+
     best_candidate = None
     best_score = 0.0
-    for candidate in dictionary:
-        if abs(len(candidate) - len(token)) > max(15, len(token) * 0.6):
-            continue
-        score = match_score(token, candidate)
-        if score > best_score or (
-            alias_lookup is not None
-            and score == best_score
-            and best_candidate is not None
-            and _is_canonical_entry(candidate, alias_lookup)
-            and not _is_canonical_entry(best_candidate, alias_lookup)
-        ):
-            best_score = score
-            best_candidate = candidate
-    if best_score >= threshold:
-        return best_candidate, best_score
-    return None, best_score
+    length_delta = max(15, len(token) * 0.6)
+    lower = bisect_left(lengths, max(0, len(token) - length_delta))
+    upper = bisect_right(lengths, len(token) + length_delta)
+    for candidate_length in lengths[lower:upper]:
+        for candidate in buckets[candidate_length]:
+            score = match_score(token, candidate)
+            if score > best_score or (
+                alias_lookup is not None
+                and score == best_score
+                and best_candidate is not None
+                and _is_canonical_entry(candidate, alias_lookup)
+                and not _is_canonical_entry(best_candidate, alias_lookup)
+            ):
+                best_score = score
+                best_candidate = candidate
+    return best_candidate, best_score
 
 
 def match_composition(composition_text: str, dictionary: list, alias_lookup: dict = None) -> dict:
-    """Разбивает состав на токены и сопоставляет каждый со словарём.
-
-    alias_lookup — опционально (из ingredient_db.load_ingredient_catalog()).
-    Без него (например, со старым ingredient_dictionary.json) поведение
-    полностью прежнее. С ним — две вещи дополнительно:
-      1) при равном score между алиасом и каноническим именем побеждает
-         каноническое (тай-брейк, threshold не трогаем);
-      2) "canonical_name" в ответе — это РЕАЛЬНОЕ каноническое имя
-         (через resolve_canonical), а не случайно совпавшая строка-алиас;
-         исходная совпавшая строка сохраняется отдельно как
-         "matched_surface", плюс добавляются ingredient_id/e_code/category.
-
-    Возвращает:
-      ingredients — принятые совпадения (score >= MATCH_THRESHOLD)
-      unmatched_tokens — токены без совпадения
-      review_candidates — токены в "зоне неуверенности" (принятые или нет —
-        не важно), с лучшим найденным кандидатом и его score. Это и есть
-        материал для активного обучения: не все токены подряд, а именно
-        те, где эвристика сама колеблется.
-    """
+    """Разбирает состав и сопоставляет каждый ингредиент с каталогом."""
     top_level_tokens = split_top_level(composition_text)
     expanded_tokens = []
     for t in top_level_tokens:
@@ -435,23 +321,16 @@ def match_composition(composition_text: str, dictionary: list, alias_lookup: dic
     matched = []
     unmatched = []
     review_candidates = []
+    candidate_buckets, candidate_lengths = _index_candidates(dictionary)
+    normalized_candidates = _index_functional_candidates(dictionary)
+    match_cache = {}
 
     for token in raw_tokens:
-        best_candidate = None
-        best_score = 0.0
-        for candidate in dictionary:
-            if abs(len(candidate) - len(token)) > max(15, len(token) * 0.6):
-                continue
-            score = match_score(token, candidate)
-            if score > best_score or (
-                alias_lookup is not None
-                and score == best_score
-                and best_candidate is not None
-                and _is_canonical_entry(candidate, alias_lookup)
-                and not _is_canonical_entry(best_candidate, alias_lookup)
-            ):
-                best_score = score
-                best_candidate = candidate
+        if token not in match_cache:
+            match_cache[token] = _match_with_categories(
+                token, candidate_buckets, candidate_lengths, normalized_candidates, alias_lookup
+            )
+        best_candidate, best_score = match_cache[token]
 
         accepted = best_score >= MATCH_THRESHOLD and best_candidate is not None
 
@@ -483,16 +362,7 @@ def match_composition(composition_text: str, dictionary: list, alias_lookup: dic
                 "was_accepted": accepted,
             })
 
-    # Дедупликация: агрессивное разбиение "зависшего" хвоста (см. split_top_level)
-    # иногда находит один и тот же ингредиент несколько раз с разным score
-    # (например, "сахар" отдельно и как часть распавшегося составного
-    # описания). Это не разные факты, а дубли одного — оставляем запись с
-    # максимальным score, остальные не показываем пользователю, хотя сами
-    # по себе они не были ошибочными.
-    # Теперь, когда canonical_name — это РЕАЛЬНОЕ каноническое имя (а не
-    # случайная строка-алиас), дедупликация ловит и те дубли, которые
-    # раньше проходили как "разные" только потому, что совпали с разными
-    # алиасами одного и того же ингредиента.
+
     best_by_canonical: dict = {}
     for item in matched:
         existing = best_by_canonical.get(item["canonical_name"])

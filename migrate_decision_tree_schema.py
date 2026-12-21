@@ -1,17 +1,4 @@
-"""
-Разовая миграция: создаёт схему decision_tree и две таблицы — замену
-review_queue.json и training_data.jsonl. Отдельная схема от catalog
-(данные разного назначения: catalog — справочник ингредиентов от
-Морозова, decision_tree — наши внутренние данные для будущего
-переобучения дерева решений).
-
-Идемпотентно (CREATE ... IF NOT EXISTS) — можно запускать повторно,
-ничего не сломает и не затрёт существующие данные.
-
-Использование:
-    export DATABASE_URL="postgresql://postgres:<пароль>@trolley.proxy.rlwy.net:<порт>/railway"
-    python3 migrate_decision_tree_schema.py
-"""
+"""Создаёт таблицы очереди ревью и данных для последующей разметки."""
 
 import os
 import sys

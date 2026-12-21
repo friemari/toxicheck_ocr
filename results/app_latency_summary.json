@@ -1,0 +1,34 @@
+{
+  "attempts": 42,
+  "unique_photos": 42,
+  "statuses": {
+    "success": 42
+  },
+  "capture_sources": {
+    "file": 40,
+    "native_camera": 2
+  },
+  "pipeline_versions": {
+    "embedded-ml-20261110": 13,
+    "embedded-ml-20261110+canvas-v1": 29
+  },
+  "app_e2e_ms": {
+    "count": 42,
+    "min_ms": 1539.0,
+    "median_ms": 4781.0,
+    "mean_ms": 5310.1,
+    "p95_ms": 8704.0,
+    "max_ms": 9130.0,
+    "under_10000_ms": 42
+  },
+  "server_processing_ms": {
+    "count": 42,
+    "min_ms": 1183.0,
+    "median_ms": 3015.0,
+    "mean_ms": 3508.1,
+    "p95_ms": 6661.0,
+    "max_ms": 6785.0,
+    "under_10000_ms": 42
+  },
+  "p95_method": "nearest rank"
+}

@@ -1,13 +1,4 @@
-"""
-Пакетный прогон нескольких фото через /recognize — вместо того чтобы
-гонять send_test_request.py по одному. Печатает сводку по всей пачке сразу
-и сохраняет полные ответы в results/batch_recognize_results.json — чтобы
-не потерять детали конкретных случаев, если что-то в сводке насторожит.
-
-Использование:
-    python3 batch_test_recognize.py data/photos
-    python3 batch_test_recognize.py data/photos --limit 20
-"""
+"""Пакетная отправка фотографий в OCR-сервис и сохранение ответов."""
 
 import argparse
 import base64

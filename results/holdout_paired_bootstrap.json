@@ -1,0 +1,49 @@
+{
+  "method": "paired bootstrap over photos; micro-aggregated F-beta",
+  "n_photos": 30,
+  "iterations": 20000,
+  "seed": 42,
+  "comparison": {
+    "a": "A0_B1",
+    "b": "A1_B1"
+  },
+  "point_estimates": {
+    "f1": {
+      "A0_B1": 0.2415,
+      "A1_B1": 0.1752,
+      "delta_a_minus_b": 0.0663
+    },
+    "f2": {
+      "A0_B1": 0.1975,
+      "A1_B1": 0.1407,
+      "delta_a_minus_b": 0.0567
+    }
+  },
+  "confidence_intervals_95": {
+    "f1_a": [
+      0.1793,
+      0.3058
+    ],
+    "f1_b": [
+      0.116,
+      0.2351
+    ],
+    "f1_delta": [
+      0.0107,
+      0.1244
+    ],
+    "f2_a": [
+      0.1389,
+      0.2611
+    ],
+    "f2_b": [
+      0.0896,
+      0.1952
+    ],
+    "f2_delta": [
+      0.0053,
+      0.1122
+    ]
+  },
+  "interpretation": "Intervals describe sampling variability across these photos. They do not correct limitations in the reference ingredient labels."
+}
