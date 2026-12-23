@@ -30,5 +30,12 @@
     "max_ms": 6785.0,
     "under_10000_ms": 42
   },
+  "ocr_processing_ms": {
+    "count": 42,
+    "min_ms": 872,
+    "median_ms": 2566,
+    "p95_ms": 5619,
+    "max_ms": 6544
+  },
   "p95_method": "nearest rank"
 }
