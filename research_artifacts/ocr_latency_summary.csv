@@ -1,0 +1,7 @@
+metric,value,unit
+count,42,attempts
+minimum,872,milliseconds
+median,2566,milliseconds
+p95,5619,milliseconds
+maximum,6544,milliseconds
+p95_method,nearest_rank,

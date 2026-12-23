@@ -1,0 +1,10 @@
+metric,count
+runs_total,42
+runs_completed,42
+manual_stage_not_skipped,42
+app_stage_not_skipped,42
+barcode_stage_not_skipped,28
+barcode_stage_skipped,14
+labeling_status_done,14
+labeling_status_skipped,28
+export_excluded,0

@@ -1,0 +1,7 @@
+method,classification,total_rows,include_primary_count,include_supplementary_count
+barcode,FN,7,0,7
+barcode,TN,1,1,1
+barcode,TP,3,3,3
+barcode,unclassified,43,0,0
+ocr,TN,15,15,15
+ocr,TP,39,39,39
